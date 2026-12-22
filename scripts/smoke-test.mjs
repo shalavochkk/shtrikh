@@ -131,6 +131,12 @@ try {
     assert.equal(touch, `${BASE_PATH}apple-touch-icon.png`);
     assert.equal(await page.locator('meta[name="apple-mobile-web-app-capable"]').getAttribute('content'), 'yes');
     assert.equal(await page.locator('meta[name="apple-mobile-web-app-title"]').getAttribute('content'), 'Штрих');
+    // На холодном HTTPS-деплое установка Service Worker может занять секунды:
+    // ready резолвится, когда появился active, но он ещё может быть в состоянии activating.
+    await page.waitForFunction(async () => {
+      const current = await navigator.serviceWorker.ready;
+      return current.active?.state === 'activated';
+    }, null, { timeout: 15000 });
     const registration = await page.evaluate(async () => {
       const ready = await navigator.serviceWorker.ready;
       return { scope: ready.scope, state: ready.active?.state };
